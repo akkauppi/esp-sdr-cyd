@@ -1,0 +1,255 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Built locally by scripts/preview.sh. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CYD spectrum viewer · Preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b36;--muted:#52666e;--accent:#007366;--line:#c8d6d6;--surface:#fff;--paper:#eef3f1;--mono:ui-monospace,"Liberation Mono",monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.48 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button,summary,.file{cursor:pointer;touch-action:manipulation}
+button,.file{font-weight:620;background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:.56em .9em}
+button:hover,.file:hover{background:#e0edeb}
+button:focus-visible,summary:focus-visible,.file:focus-within{outline:3px solid #0b897b;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+p,h1{margin:0}
+header{background:#fbfdfc;border-bottom:1px solid var(--line)}
+.wrap{width:min(860px,93%);margin:auto}
+header .wrap{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(18px,2.4vw,24px);letter-spacing:-.03em}
+.sub{font-size:13px;color:var(--muted)}
+.tag{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#8a6300}
+main{padding:clamp(20px,3.5vw,44px) 0}
+.unit{background:#172a31;border-radius:18px;padding:clamp(10px,1.5vw,20px);border:1px solid #09171b;box-shadow:0 7px 0 #091a21,0 12px 0 #f6c750;margin:0 auto 26px;max-width:720px}
+.unit.tall{max-width:min(100%,52vh)}
+#display{background:#04121d;position:relative;cursor:crosshair;aspect-ratio:4/3;user-select:none;touch-action:none;overflow:hidden;border-radius:4px}
+.tall #display{aspect-ratio:3/4}
+#lcd{display:block;width:100%;height:100%;image-rendering:pixelated}
+#hits{position:absolute;inset:0}
+.hit{position:absolute;opacity:0;border:none;min-height:0;padding:0;border-radius:0}
+.hit:focus-visible,.hit:hover{opacity:1;background:#ffffff0b;outline:2px solid #ffffffe8;outline-offset:-3px}
+.controls{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;max-width:720px;margin:auto}
+#boot{background:#233e47;color:white;letter-spacing:.09em;border-bottom:4px solid #0c2129;font:700 14px var(--mono);min-width:86px}
+.led{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 12px var(--mono);text-transform:uppercase}
+#led{background:#b3c5c5;width:10px;height:10px;border-radius:100%}
+#led.on{background:#00ac7e;box-shadow:0 0 0 5px #0cc99526}
+#last{max-width:160px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+details{max-width:720px;margin:30px auto 0;border-top:1px solid var(--line);padding-top:16px}
+summary{font-weight:650;min-height:38px}
+details p,.note{font-size:14px;color:var(--muted);margin:4px 0 12px}
+.note{max-width:720px;margin:18px auto 0}
+.row{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.file{position:relative;display:inline-flex;align-items:center;background:var(--surface)}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.test[aria-pressed=true]{border-color:#b9622a;color:#944417;background:#fff2e5}
+#message{font-size:14px;color:var(--accent);font-weight:650}
+#failure{color:#ad3423;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:560px){.controls{font-size:12px;gap:8px}#boot{min-width:62px}#last{max-width:74px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div><h1>CYD spectrum viewer</h1><p class="sub">2.4 GHz · browser preview of the device UI</p></div>
+ <span class="tag" id="tag">Simulated</span>
+</div></header>
+<main class="wrap">
+ <div class="unit" id="unit">
+  <div id="display" role="group" aria-label="Device screen">
+   <canvas id="lcd" width="320" height="240">Device screen</canvas><div id="hits"></div>
+  </div>
+ </div>
+ <div class="controls">
+  <button id="boot">BOOT</button>
+  <span>Tap to freeze. Hold for the live view.</span>
+  <span class="led"><span id="led"></span><span id="last" aria-live="polite">Ready</span></span>
+ </div>
+ <div id="failure" aria-live="polite" hidden></div>
+ <noscript>The preview needs JavaScript and WebAssembly.</noscript>
+ <p class="note">This page runs the firmware's own UI, renderer and file decoder as WebAssembly. There is no radio here: the live view shows a fixed synthetic scene, labelled SIMULATED.</p>
+ <details id="tools">
+  <summary id="toolslabel">Recordings and fault tests</summary>
+  <p>One simulated card slot. Use Menu → Recording on the screen, or open an RFS1 file recorded by a device. A new recording replaces the previous one. Download it before closing the page. Up to 12,000 rows.</p>
+  <div class="row">
+   <label class="file"><span>Open .RFS</span><input id="import" type="file" accept=".rfs,.RFS"></label>
+   <button id="download" disabled>Download recording</button>
+  </div>
+  <p>These switches only affect this page.</p>
+  <div class="row"><button class="test" id="card">SD failure</button><button class="test" id="bad">Corrupt settings</button>
+   <button class="test" id="memory">Low memory</button><button id="reset">Restore defaults</button></div>
+  <div id="message" aria-live="polite"></div>
+ </details>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+let app,ctx,img,layoutKey='',ledOff=0,lastPaint=0;
+const configKey='esp-sdr-cyd.v1';
+function str(ptr){
+ const mem=new Uint8Array(app.memory.buffer);
+ return new TextDecoder().decode(mem.subarray(ptr,mem.indexOf(0,ptr)));
+}
+function feedback(label){
+ clearTimeout(ledOff);
+ byId('led').classList.add('on');
+ byId('last').textContent=label.replaceAll('\n',' ');
+ ledOff=setTimeout(()=>byId('led').classList.remove('on'),200);
+}
+function hits(){
+ const n=app.targets(),entries=[];
+ for(let i=0;i<n;i++){
+   const [x,y,w,h,key]=Array.from({length:5},(_,k)=>app.geometry(i,k));
+   entries.push({x,y,w,h,key,label:str(app.caption(i))});
+ }
+ const id=JSON.stringify(entries);
+ if(id===layoutKey)return;
+ const focused=document.activeElement?.dataset?.key;
+ layoutKey=id;
+ const parent=byId('hits'); parent.replaceChildren();
+ const width=app.status(0),height=76800/width;
+ for(const {x,y,w,h,key,label} of entries){
+   const el=document.createElement('button');
+   el.type='button'; el.className='hit'; el.dataset.key=String(key);
+   el.setAttribute('aria-label',label.replaceAll('\n',' '));
+   Object.assign(el.style,{left:x*100/width+'%',top:y*100/height+'%',width:w*100/width+'%',height:h*100/height+'%'});
+   el.addEventListener('click',ev=>{if(ev.detail===0)press(x+Math.floor(w/2),y+Math.floor(h/2),label);});
+   parent.append(el);
+   if(focused===String(key))el.focus({preventScroll:true});
+ }
+}
+function press(x,y,label){
+ const before=app.status(6);
+ app.tap(x,y);
+ if(app.status(6)!==before)feedback(label||str(app.hint())||'Selected');
+ paint();
+}
+function renderScreen(){
+ const p=app.pixels();
+ if(!p)return;
+ const width=app.status(0),height=76800/width,canvas=byId('lcd');
+ if(!img||img.width!==width){
+   canvas.width=width; canvas.height=height;
+   byId('unit').classList.toggle('tall',width===240);
+   img=ctx.createImageData(width,height);
+ }
+ const pixels=new Uint16Array(app.memory.buffer,p,76800),out=img.data;
+ const inv=app.status(18)?255:0,red=app.status(21)?0:2;
+ for(let j=0,i=0;j<pixels.length;j++,i+=4){
+   const v=(pixels[j]>>8)|(pixels[j]<<8);
+   out[i+red]=((v>>>8)&248)^inv; out[i+1]=((v>>>3)&252)^inv; out[i+2-red]=((v<<3)&248)^inv; out[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ canvas.style.filter='brightness('+[.36,.54,.75,1,1.12][app.status(9)]+')';
+ canvas.style.transform=app.status(19)?'scaleX(-1)':'';
+ byId('hits').style.transform=canvas.style.transform;
+}
+function paint(){
+ renderScreen();
+ hits();
+ const s=app.status;
+ byId('tag').textContent=s(1)===1?(s(16)?'SD · simulated':'SD replay'):'Simulated';
+ byId('card').setAttribute('aria-pressed',String(!!s(15)));
+ byId('memory').setAttribute('aria-pressed',String(!!s(14)));
+ byId('download').disabled=!app.file_size()||s(7)===2;
+}
+function connect(){
+ const display=byId('display');
+ display.addEventListener('pointerdown',ev=>{
+   if(!ev.isPrimary||ev.button!==0)return;
+   ev.preventDefault();
+   const r=display.getBoundingClientRect(),width=app.status(0),height=76800/width;
+   const x=Math.min(width-1,Math.floor((ev.clientX-r.left)*width/r.width));
+   const y=Math.min(height-1,Math.floor((ev.clientY-r.top)*height/r.height));
+   press(app.status(19)?width-1-x:x,y,ev.target.getAttribute('aria-label'));
+ });
+ let down=null;
+ const boot=byId('boot');
+ boot.addEventListener('pointerdown',e=>{
+   if(e.isPrimary&&e.button===0){e.preventDefault();boot.setPointerCapture(e.pointerId);down=performance.now();}
+ });
+ const fire=ms=>{app.boot(ms);feedback('BOOT');paint();};
+ boot.addEventListener('pointerup',e=>{
+   if(e.isPrimary&&down!==null){fire(Math.max(50,Math.round(performance.now()-down)));down=null;}
+ });
+ boot.addEventListener('pointercancel',()=>{down=null;});
+ boot.addEventListener('click',e=>{if(!e.detail)fire(100);});
+ boot.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('keydown',e=>{
+   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;
+   if(e.key==='Escape'){e.preventDefault();fire(1100);}
+   else if(e.code==='Space'&&document.activeElement===document.body){e.preventDefault();fire(100);}
+ });
+ for(const [id,n] of [['card',1],['bad',2],['memory',3],['reset',0]]){
+   byId(id).onclick=()=>{
+     if(n===0||n===2)try{localStorage.removeItem(configKey);}catch{}
+     app.fault(n); layoutKey=''; paint();
+     byId('message').textContent=str(app.hint())||'Ready';
+   };
+ }
+ byId('download').onclick=()=>{
+   const p=app.file_out(),len=app.file_size();
+   if(!len||app.status(7)===2)return;
+   const bytes=new Uint8Array(app.memory.buffer,p,len);
+   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+   const el=document.createElement('a'); el.href=url; el.download='RF0001.RFS'; el.click();
+   setTimeout(()=>URL.revokeObjectURL(url),2000);
+ };
+ byId('import').onchange=async e=>{
+   const f=e.target.files[0]; e.target.value=''; if(!f)return;
+   let valid=false;
+   try{
+     if(f.size>0&&f.size<=app.file_limit()){
+       const bytes=new Uint8Array(await f.arrayBuffer());
+       new Uint8Array(app.memory.buffer,app.file_in(),bytes.length).set(bytes);
+       valid=!!app.load_file(bytes.length);
+     }
+   }catch{}
+   byId('message').textContent=valid?'Opened locally.':'Open failed. Check the file, size and card status.';
+   if(valid)paint();
+ };
+}
+function showError(error){
+ const el=byId('failure');
+ el.hidden=false;
+ el.textContent='Preview failed to start. '+String(error);
+}
+function loop(t){
+ if(!lastPaint)lastPaint=t;
+ const dt=Math.floor(t-lastPaint);
+ if(dt>=16){
+   lastPaint+=dt;
+   app.tick(Math.min(dt,100)); paint();
+   const n=app.commit();
+   if(n)try{localStorage.setItem(configKey,JSON.stringify(Array.from(new Uint8Array(app.memory.buffer,app.config(),n))));}catch{}
+ }
+ requestAnimationFrame(loop);
+}
+const encoded='%%WASM%%';
+async function start(){
+ const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+ const {instance}=await WebAssembly.instantiate(data,{wasi_snapshot_preview1:{fd_close:()=>8,fd_write:()=>8,fd_seek:()=>8}});
+ app=instance.exports; app._initialize();
+ let saved=false;
+ try{
+   const bytes=JSON.parse(localStorage.getItem(configKey));
+   if(Array.isArray(bytes)&&bytes.length===48){
+     new Uint8Array(app.memory.buffer,app.config(),48).set(bytes);
+     saved=true;
+   }
+ }catch{}
+ app.start(+saved);
+ ctx=byId('lcd').getContext('2d',{alpha:false});
+ for(let i=0;i<70;i++)app.tick(50);
+ connect(); paint();
+ document.addEventListener('visibilitychange',()=>{lastPaint=0;});
+ requestAnimationFrame(loop);
+}
+start().catch(showError);
+</script>
+</body>
+</html>

@@ -163,4 +163,12 @@ menu "ESP-SDR transport"
         depends on ESP_SDR_CYD
         default n
 
+    config RF_INSTRUMENT
+        bool "Standalone 2.4 GHz spectrum viewer with touch UI"
+        depends on ESP_SDR_CYD
+        default n
+        help
+            English touchscreen interface with read-only serial diagnostics.
+            No host control of radio, pins or display.
+
 endmenu

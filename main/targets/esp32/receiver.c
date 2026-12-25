@@ -30,6 +30,9 @@
 #include "heap_memory_layout.h"
 #if CONFIG_ESP_SDR_CYD
 #include "cyd_ui.h"
+#if CONFIG_RF_INSTRUMENT
+#include "rf_board.h"
+#endif
 #endif
 
 /* Reserve both SRAM banks, including their instruction aliases. Mode 2 only
@@ -39,6 +42,8 @@ SOC_RESERVE_MEMORY_REGION(0x3ffe8000, 0x3fff8000, esp32_rf_dump);
 #define DUMP_STATUS 0x60033d94u
 #define DUMP_BYTES  0x60033dc4u
 #define RX_GAIN     0x3ff5c02cu
+#define ADC_CTRL    0x3ff460a0u
+#define ADC_ON_FORCE (BIT(9) | BIT(8)) /* Force-enable and ADC-on value. */
 #define CAPACITY    16384u
 #define MAX_SAMPLES (CAPACITY - 4)
 #define SENTINEL    0xa55aa55au
@@ -117,6 +122,11 @@ static bool acquire_iq(unsigned n, unsigned source, unsigned clock, unsigned *ca
     REG_WRITE(DUMP_CTRL, 0);
     for (unsigned j = 0; j < CAPACITY; j++) samples[j] = SENTINEL;
     filter_apply();
+    /* RX clock forcing alone does not keep the ADC on. PHY gating otherwise
+     * inserts short runs of the inactive converter's fixed I/Q value. */
+    uint32_t adc_on = DPORT_REG_READ(ADC_CTRL) & ADC_ON_FORCE;
+    DPORT_REG_WRITE(ADC_CTRL, DPORT_REG_READ(ADC_CTRL) | ADC_ON_FORCE);
+    esp_rom_delay_us(2);
     uint32_t owner = DPORT_REG_READ(DPORT_IRAM_DRAM_AHB_SEL_REG);
     uint32_t byte_select = REG_READ(DUMP_BYTES);
     DPORT_REG_WRITE(DPORT_IRAM_DRAM_AHB_SEL_REG,
@@ -134,6 +144,7 @@ static bool acquire_iq(unsigned n, unsigned source, unsigned clock, unsigned *ca
     esp_rom_delay_us(10);
     DPORT_REG_WRITE(DPORT_IRAM_DRAM_AHB_SEL_REG, owner);
     REG_WRITE(DUMP_BYTES, byte_select);
+    DPORT_REG_WRITE(ADC_CTRL, (DPORT_REG_READ(ADC_CTRL) & ~ADC_ON_FORCE) | adc_on);
     filter_restore();
     if (!(result & BIT(18)) || (status & 0x7fff) != n) {
         if (!quiet) reply("ERR capture_timeout\n");
@@ -304,6 +315,39 @@ static void command(char *line) {
 void app_main(void) {
     esp_log_level_set("*", ESP_LOG_NONE);
     esp_err_t e = nvs_flash_init();
+#if CONFIG_RF_INSTRUMENT
+    /* Persistent user settings are optional. Never erase unrelated NVS on
+     * an initialization failure. Keep the display and card replay available
+     * when the RX driver fails, with invalid rows in the live view. */
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    cfg.nvs_enable = 0;
+    bool ok = esp_event_loop_create_default() == ESP_OK && esp_wifi_init(&cfg) == ESP_OK &&
+              esp_wifi_set_storage(WIFI_STORAGE_RAM) == ESP_OK &&
+              esp_wifi_set_mode(WIFI_MODE_NULL) == ESP_OK && esp_wifi_start() == ESP_OK &&
+              esp_wifi_set_ps(WIFI_PS_NONE) == ESP_OK && esp_wifi_set_promiscuous(true) == ESP_OK &&
+              esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE) == ESP_OK;
+    if (ok) {
+        frequency_mhz = 2440;
+        rx_ready = false;
+        prepare_rx();
+        gain_max = (REG_READ(RX_GAIN) >> 8) & 127;
+        REG_CLR_BIT(RX_GAIN, BIT(23));
+    }
+    fflush(stdout);
+    burst_serial_init();
+    rf_board_start(ok, e == ESP_OK);
+    /* Product firmware has no host lease, capture export or GPIO commands. */
+    (void)command;
+    char line[128];
+    for (;;) {
+        cyd_idle(false);
+        if (burst_serial_poll_line(line, sizeof(line)) == 1) {
+            if (!cyd_passive_command(line) && !burst_version_command(line))
+                burst_serial_send("ERR read_only\n", sizeof("ERR read_only\n") - 1);
+        }
+        vTaskDelay(1);
+    }
+#else
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
         e = nvs_flash_init();
@@ -332,4 +376,5 @@ void app_main(void) {
     }
 #endif
     burst_serial_serve(command);
+#endif
 }

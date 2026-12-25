@@ -38,6 +38,9 @@ static struct {
  * is completely transmitted at the old rate before changing UART0. The rate
  * is session-only; every boot starts with CONFIG_ESP_SDR_UART_BAUD. */
 static bool baud_command(const char *line) {
+#if CONFIG_RF_INSTRUMENT
+    if (strcmp(line, "BAUD?")) return false;
+#endif
     if (strcmp(line, "BAUD?") && strcmp(line, "BAUD") && strncmp(line, "BAUD ", 5)) return false;
 #if CONFIG_ESP_SDR_UART_ENABLED
     if (active_port == BURST_SERIAL_UART) {
@@ -92,10 +95,16 @@ void burst_serial_init(void) {
                                  UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
     /* Interrupt-driven RX keeps uploads buffered while the command is parsed.
      * TX uses the FIFO directly so all waits have a bounded deadline. */
+#if CONFIG_RF_INSTRUMENT
+    ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 512, 0, 0, NULL, 0));
+#else
     ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 8192, 0, 0, NULL, 0));
+#endif
     ESP_ERROR_CHECK(uart_flush_input(UART_NUM_0));
 #endif
+#if !CONFIG_RF_INSTRUMENT
     burst_gpio_init();
+#endif
 }
 
 burst_serial_port_t burst_serial_port(void) {

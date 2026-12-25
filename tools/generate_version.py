@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -17,7 +18,9 @@ def metadata(root, profile):
             revision += '-dirty'
     except (OSError, subprocess.CalledProcessError):
         revision = 'unknown'
-    stamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    now = datetime.fromtimestamp(int(epoch), timezone.utc) if epoch else datetime.now(timezone.utc)
+    stamp = now.strftime('%Y-%m-%dT%H:%M:%SZ')
     return dict(revision=revision, build_date=stamp[:10], build_timestamp=stamp, profile=profile)
 
 
