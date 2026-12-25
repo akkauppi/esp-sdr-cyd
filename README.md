@@ -2,7 +2,9 @@
 
 A standalone 2.4 GHz spectrum and waterfall viewer for the **ESP32-2432S028R "Cheap Yellow Display"** board. It needs no SDR hardware, no computer and no network. The ESP32's own Wi-Fi receiver is read through [ESP-SDR](https://github.com/ESPARGOS/esp-sdr)'s raw I/Q capture path. The board draws a live trace and a scrolling history on its 2.8" touchscreen.
 
-[![Landscape display with live controls](docs/rf/screen.png)](preview/index.html)
+[![Landscape display with live controls](docs/rf/screen.png)](https://akkauppi.github.io/esp-sdr-cyd/preview/)
+
+**[Try the UI in your browser →](https://akkauppi.github.io/esp-sdr-cyd/preview/)**
 
 It builds on the [CYD display fork](https://github.com/andrewsharmon/esp-sdr-art/tree/displays) and replaces its hidden touch zones with a labelled touch UI:
 
@@ -18,7 +20,7 @@ The screen is honest about what it measures. Captures are short snapshots with g
 
 ## Try it in a browser
 
-Open [`preview/index.html`](preview/index.html) directly from disk. It runs the firmware's own UI state machine, renderer and file decoder as WebAssembly. There is no radio in the browser, so the live view shows one fixed synthetic scene, labelled **SIMULATED**. You can record and download a file, or open an `.RFS` file recorded by a device.
+Open the [online preview](https://akkauppi.github.io/esp-sdr-cyd/preview/), or open [`preview/index.html`](preview/index.html) directly from disk. It runs the firmware's own UI state machine, renderer and file decoder as WebAssembly. There is no radio in the browser, so the live view shows one fixed synthetic scene, labelled **SIMULATED**. You can record and download a file, or open an `.RFS` file recorded by a device.
 
 ## Build and flash
 
