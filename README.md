@@ -10,6 +10,7 @@ It builds on the [CYD display fork](https://github.com/andrewsharmon/esp-sdr-art
 
 - **Tap a peak** to freeze the picture and read its frequency and level. **Resume** continues.
 - **Scale** sets the top of the plot (20, 40 or 60 dB above the estimated floor). **Level −/+** moves a yellow reference line. It only changes highlighting, never the receiver.
+- **Buttons** at the top hides the controls and gives their space to the waterfall. Tapping a peak still works. The same key shows them again, and the choice survives a restart.
 - **Menu → Frequency**: centre, span (80 MHz down to 2 MHz), Wi-Fi channel 1/6/11 presets and the full 2400–2480 MHz view.
 - **Menu → View options**: peak hold, peak or mean detector, waterfall speed, Wi-Fi or BLE channel guides, day, night or grey palette, and diagnostics.
 - **Menu → Recording**: record processed spectrum rows to a FAT MicroSD card and replay them ([RFS1 format](docs/rf/recording.md)).

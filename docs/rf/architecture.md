@@ -69,6 +69,7 @@ Landscape updates the changing header, trace and waterfall strips. Static contro
 | `capture_us`, `process_us`, `render_us`, `ready_ms` | Latest snapshot and FFT-add costs, full render cost including DMA waits, time to first successful panel transfer since the SDK timer started |
 | `poll_us`, `response_us`, `max_response_us`, `late_taps` | Maximum input polling interval, last and maximum accepted input-to-transfer delay, count at or above 200 ms |
 | `failures`, `lcd_faults`, `sd_errors`, `drops`, `clips`, `rails` | Failed snapshots, LCD faults, card errors, dropped records, flagged live frames and transformed pairs at a converter limit |
+| `hidden` | 1 while the on-screen buttons are hidden |
 | `long_frames`, `max_interval_us`, `reset` | Live intervals over 100 ms, maximum interval, SDK reset reason |
 
 The full [adapter source](../../main/targets/esp32/rf_board.c) defines the remaining numeric fields. Improving acquisition should be based on these measured quantities and a repeat of the same scenarios. Changing processor topology, the PHY revision or the chip family needs a separate hardware validation.

@@ -68,6 +68,7 @@ static void test_user(unsigned which) {
     c.span_id = (which * 5) % RF_SPANS;
     c.hold = which % 2;
     c.speed = (which / 4) % 3;
+    c.hide = (which / 5) % 2;
     unsigned capacity = which % 6 == 0 ? 0 : which % 6 == 1 ? 9 : RF_HIST_ROWS;
     rf_ui_init(&ui, &c, capacity ? history : NULL, capacity, RF_SIMULATOR);
     ui.now = UINT32_MAX - 11000u;

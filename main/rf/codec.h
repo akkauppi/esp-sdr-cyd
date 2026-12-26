@@ -18,7 +18,7 @@ typedef struct {
     uint32_t center_khz;
     rf_touch_t touch;
     uint8_t brightness, palette, orientation, invert, bgr, mirror;
-    uint8_t span_id, scale, ref_db, average, hold, speed, overlay;
+    uint8_t span_id, scale, ref_db, average, hold, speed, overlay, hide;
 } rf_config_t;
 
 uint32_t rf_crc32(const void *src, size_t n);

@@ -199,7 +199,7 @@ void rf_sd_event(rf_ui_t *u, rf_sd_status_t status, unsigned file) {
         u->notice_until = u->now + 2600;
     } else if (status == RF_SD_END && u->mode == RF_PLAY) {
         u->ended = u->paused = true;
-        rf_notice(u, "End. Tap Rewind.");
+        rf_notice(u, u->cfg.hide ? "End. Tap Start." : "End. Tap Rewind.");
     } else if (status == RF_SD_READING) {
         u->play_ms = 0;
         u->ended = u->paused = false;
@@ -357,6 +357,10 @@ void rf_press(rf_ui_t *u, rf_key_t key) {
         return;
     case KEY_SPEED: c->speed = (c->speed + 1) % 3; break;
     case KEY_OVERLAY: c->overlay = (c->overlay + 1) % 4; break;
+    case KEY_HIDE:
+        c->hide = !c->hide;
+        u->probe = false; /* the selected row may move or leave the screen */
+        break;
     case KEY_DAY: c->palette = (c->palette + 1) % 3; break;
     case KEY_PANEL: set_page(u, RF_PANEL); return;
     case KEY_INVERT: c->invert = !c->invert; break;

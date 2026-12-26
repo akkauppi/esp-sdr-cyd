@@ -313,7 +313,7 @@ bool cyd_passive_command(const char *line) {
             " peak_bin=%u peak_db=%d flags=%u nfft=%u rows=%u series=%u capacity=%u row_serial=%u"
             " taps=%u page=%u mode=%u paused=%u ref=%u scale=%u light=%u nvs_bad=%u saved_pending=%u"
             " rx_bad=%u sd=%u x=%d y=%d shown=%u live=%u"
-            " clips=%u rails=%u long_frames=%u max_interval_us=%u late_taps=%u rows10=%u redraw10=%u",
+            " clips=%u rails=%u long_frames=%u max_interval_us=%u late_taps=%u rows10=%u redraw10=%u hidden=%u",
 
             U(d->lines), U(millis()), U(d->heap), U(d->low), U(d->largest), U(d->stack), U(d->sd_stack),
             U(d->render_us), U(d->ready_ms), U(d->fps10), U(d->fft_s), U(f->cap_bp), U(f->fft_bp),
@@ -325,7 +325,7 @@ bool cyd_passive_command(const char *line) {
             rf_range(&u), U(u.cfg.brightness), U(d->nvs_bad), U(u.saved_pending), U(d->rx_bad), U(u.sd),
             u.button_x, u.button_y, U(d->shown), U(d->live_frames),
             U(d->clips), U(d->rail_pairs), U(d->long_frames), U(d->max_interval_us), U(d->late_taps),
-            U(d->rows10), U(d->redraw10));
+            U(d->rows10), U(d->redraw10), U(u.cfg.hide));
 #undef U
         if (n < 0 || n > (int)sizeof(text) - 20) return false;
         uint32_t crc = rf_crc32(text, n);

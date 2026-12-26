@@ -32,11 +32,19 @@ unsigned rf_buttons(const rf_ui_t *u, rf_button_t b[16]) {
     int w = (int)rf_width(u), h = (int)rf_height(u);
     if (u->page == RF_CAL || u->page == RF_PATTERN) return 0;
     if (u->page == RF_MAIN) {
+        /* Hiding leaves this key in place, plus a way to resume after a tap on a peak. */
+        rf_button_t hide = {w - 104, 0, 62, RF_HEADER, KEY_HIDE};
+        if (u->cfg.hide) {
+            b[0] = hide;
+            b[1] = (rf_button_t){w - 42, 0, 42, RF_HEADER, KEY_FREEZE};
+            return u->paused ? 2 : 1;
+        }
         b[0] = (rf_button_t){w - 42, 0, 42, RF_HEADER, KEY_LIGHT};
         grid(b + 1, bottom, w, h - RF_TOOLBAR, RF_TOOLBAR, 5, 1);
-        if (u->mode == RF_SPECTRUM) return 6;
-        grid(b + 6, player, w, h - RF_TOOLBAR - RF_SECONDARY, RF_SECONDARY, 3, 1);
-        return 9;
+        b[6] = hide;
+        if (u->mode == RF_SPECTRUM) return 7;
+        grid(b + 7, player, w, h - RF_TOOLBAR - RF_SECONDARY, RF_SECONDARY, 3, 1);
+        return 10;
     }
     b[0] = (rf_button_t){0, 0, 76, RF_HEADER, KEY_BACK};
     /* The menu already has a large Spectrum key. Keep brightness in its
@@ -77,12 +85,13 @@ void rf_label(const rf_ui_t *u, rf_key_t key, char *label, unsigned size) {
     case KEY_MENU: TXT("Menu");
     case KEY_BACK: TXT("Back");
     case KEY_HOME: TXT(u->page == RF_MAIN ? "Live" : "Spectrum");
-    case KEY_FREEZE: TXT(u->ended ? "Start" : u->paused ? (small ? "Run" : "Resume") : "Freeze");
+    case KEY_FREEZE: TXT(u->ended ? "Start" : u->paused ? (small || c->hide ? "Run" : "Resume") : "Freeze");
     case KEY_SCALE: FMT("Scale\n%u dB", rf_range(u));
     case KEY_DOWN: TXT("Level -");
     case KEY_UP: TXT("Level +");
     case KEY_LIGHT: FMT("Light\n%u/5", c->brightness + 1);
     case KEY_SETTINGS: TXT("Settings");
+    case KEY_HIDE: FMT("Buttons\n%s", c->hide ? "Show" : "Hide");
     case KEY_PLOT: TXT("View options");
     case KEY_TUNE: TXT("Frequency");
     case KEY_LOCK: TXT("Lock");

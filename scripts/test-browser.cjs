@@ -22,7 +22,7 @@ async function check(width, height, mobile) {
         page.on('pageerror', e => errors.push(e.message));
         page.on('request', r => {if (!r.url().startsWith('file:')) requests.push(r.url().slice(0,40));});
         await page.goto(preview);
-        await page.waitForFunction(()=>document.querySelectorAll('#hits .hit').length===6);
+        await page.waitForFunction(()=>document.querySelectorAll('#hits .hit').length===7);
         const state = i => page.evaluate(i=>app.status(i),i);
         const key = async name => {
             const b=page.locator('#hits').getByRole('button',{name,exact:typeof name==='string'});
@@ -59,6 +59,12 @@ async function check(width, height, mobile) {
         assert.equal(await state(5),1);
         assert.equal(await state(17),2440000);
         await key('Resume');
+        await key('Buttons Hide');
+        assert.equal(await state(22),1);
+        assert.equal(await page.locator('#hits .hit').count(),1);
+        await key('Buttons Show');
+        assert.equal(await state(22),0);
+        assert.equal(await page.locator('#hits .hit').count(),7);
         await key('Menu'); await key('Settings');
         await key(/Rotation/);
         assert.equal(await state(0),240);

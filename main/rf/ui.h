@@ -2,7 +2,7 @@
 #pragma once
 #include "codec.h"
 
-#define RF_VERSION       "0.9.0"
+#define RF_VERSION       "0.10.0"
 #define RF_HEIGHT_MAX    320
 #define RF_HIST_ROWS     144
 #define RF_SAVE_AFTER_MS 5000
@@ -72,7 +72,8 @@ typedef enum {
     KEY_RECORD,
     KEY_FILE,
     KEY_PREV_FILE,
-    KEY_NEXT_FILE
+    KEY_NEXT_FILE,
+    KEY_HIDE
 } rf_key_t;
 typedef enum { RF_NO_SD_OP, RF_WRITE, RF_READ, RF_PREVIOUS, RF_NEXT, RF_RESTART, RF_CLOSE } rf_sd_op_t;
 typedef enum { RF_SD_IDLE, RF_SD_BUSY, RF_SD_WRITING, RF_SD_READING, RF_SD_END, RF_SD_ERROR } rf_sd_status_t;
@@ -153,9 +154,12 @@ static inline unsigned rf_range(const rf_ui_t *u) {
     return 20u + 20u * u->cfg.scale;
 }
 static inline unsigned rf_hist_top(const rf_ui_t *u) {
-    return rf_width(u) == 320 ? 129u : 161u;
+    if (rf_width(u) == 320) return 129u;
+    /* Without buttons the plot also grows, so the history stays within its stored rows. */
+    return u->cfg.hide ? 320u - RF_HIST_ROWS : 161u;
 }
 static inline unsigned rf_hist_end(const rf_ui_t *u) {
+    if (u->cfg.hide) return rf_height(u);
     return rf_height(u) - RF_TOOLBAR - (u->mode == RF_SPECTRUM ? 0 : RF_SECONDARY);
 }
 static inline bool rf_stop_page(rf_page_t p) {

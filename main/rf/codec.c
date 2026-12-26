@@ -121,10 +121,11 @@ void rf_config_encode(const rf_config_t *c, uint8_t *p) {
     put16(p + 10, c->touch.x1);
     put16(p + 12, c->touch.y0);
     put16(p + 14, c->touch.y1);
-    /* Byte 17 and bytes 31 to 34 are reserved and written as zero. */
+    /* Byte 17 and bytes 32 to 43 are reserved and written as zero. */
     const uint8_t data[] = {c->touch.swap, 0,          c->brightness, c->palette, c->orientation,
                             c->invert,     c->bgr,     c->mirror,     c->span_id, c->scale,
-                            c->ref_db,     c->average, c->hold,       c->speed,   c->overlay};
+                            c->ref_db,     c->average, c->hold,       c->speed,   c->overlay,
+                            c->hide};
     memcpy(p + 16, data, sizeof(data));
     put32(p + RF_CONFIG_SIZE - 4, rf_crc32(p, RF_CONFIG_SIZE - 4));
 }
@@ -139,7 +140,7 @@ bool rf_config_decode(rf_config_t *c, const uint8_t *p, size_t n) {
     if (!touch_valid(&t) || center < RF_MIN_KHZ || center > RF_MAX_KHZ || p[18] > 4 ||
         p[19] > RF_MONO || p[20] > 3 || p[21] > 1 || p[22] > 1 || p[23] > 1 || p[24] >= RF_SPANS ||
         p[25] > 2 || p[26] < RF_MIN_REF || p[26] > RF_MAX_REF || p[27] > 1 || p[28] > 1 || p[29] > 2 ||
-        p[30] > RF_CLOCK)
+        p[30] > RF_CLOCK || p[31] > 1)
         return false;
     *c = (rf_config_t){.center_khz = center,
                        .touch = t,
@@ -155,7 +156,8 @@ bool rf_config_decode(rf_config_t *c, const uint8_t *p, size_t n) {
                        .average = p[27],
                        .hold = p[28],
                        .speed = p[29],
-                       .overlay = p[30]};
+                       .overlay = p[30],
+                       .hide = p[31]};
     return true;
 }
 

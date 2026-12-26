@@ -147,6 +147,7 @@ static void codecs(void) {
     c.center_khz = 2475250;
     c.ref_db = 58;
     c.average = 1;
+    c.hide = 1;
     rf_config_encode(&c, encoded);
     assert(rf_config_decode(&d, encoded, RF_CONFIG_SIZE));
     rf_config_encode(&d, again);
@@ -157,7 +158,7 @@ static void codecs(void) {
         assert(!d.orientation && d.center_khz == 2440000 && d.ref_db == 16);
         encoded[i] ^= 1;
     }
-    for (unsigned i = 16; i <= 30; i++) {
+    for (unsigned i = 16; i <= 31; i++) {
         if (i == 17) continue; /* reserved */
         memcpy(again, encoded, RF_CONFIG_SIZE);
         again[i] = 255;
@@ -185,7 +186,7 @@ static void field_targets(void) {
     reset(RF_NORMAL);
     rf_button_t b[16];
     const unsigned n = rf_buttons(&u, b);
-    assert(n == 6);
+    assert(n == 7);
     rf_ui_t initial = u;
     unsigned tested = 0;
     for (unsigned i = 0; i < n; ++i) {
@@ -208,7 +209,7 @@ static void field_targets(void) {
                 }
             }
     }
-    printf("%u synthetic off-centre taps on six landscape keys passed.\n", tested);
+    printf("%u synthetic off-centre taps on seven landscape keys passed.\n", tested);
 }
 static void touch(void) {
     rf_contact_t c = {0};
@@ -388,7 +389,7 @@ static void field_highlights(void) {
             unsigned n = rf_buttons(&u, b);
             rf_ui_t initial = u;
             for (unsigned i = 0; i < n; ++i) {
-                if (b[i].key == KEY_MENU) continue;
+                if (b[i].key == KEY_MENU || b[i].key == KEY_HIDE) continue;
                 u = initial;
                 rf_tick(&u, 100);
                 key(b[i].key);
@@ -469,6 +470,46 @@ static void touch_feedback(void) {
     assert(!u.waiting_frame && (f.flags & RF_BREAK));
     assert(u.count == 3 && !rf_row(&u, 1)->flags);
 }
+/* Hidden buttons give their area to the plot, and one key brings them back. */
+static void hiding(void) {
+    for (unsigned o = 0; o < 4; o++) {
+        reset(RF_SIMULATOR);
+        u.cfg.orientation = o;
+        for (int i = 0; i < 200; i++) step(i * 50);
+        rf_button_t b[16];
+        unsigned end = rf_hist_end(&u), row = u.row_serial;
+        key(KEY_HIDE);
+        assert(u.cfg.hide && u.saved_pending && u.row_serial == row && !u.paused);
+        assert(rf_buttons(&u, b) == 1 && b[0].key == KEY_HIDE);
+        assert(rf_hist_end(&u) == rf_height(&u) && rf_hist_end(&u) > end);
+        assert(rf_hist_end(&u) - rf_hist_top(&u) <= RF_HIST_ROWS);
+        render(true);
+        /* The old Menu area now selects a history row instead. */
+        rf_tap(&u, 20, (int)rf_height(&u) - 10);
+        assert(u.page == RF_MAIN && u.paused && u.probe && u.probe_row > 0);
+        render(true);
+        key(KEY_FREEZE);
+        assert(!u.paused && u.cfg.hide);
+        rf_boot_button(&u, 100);
+        key(KEY_HIDE);
+        assert(!u.cfg.hide && u.paused && rf_buttons(&u, b) == 7 && rf_hist_end(&u) == end);
+        key(KEY_FREEZE);
+        key(KEY_MENU);
+        key(KEY_HOME);
+        /* A replay can be restarted and closed without its own controls. */
+        u.mode = RF_PLAY;
+        key(KEY_HIDE);
+        rf_sd_event(&u, RF_SD_END, 1);
+        render(true);
+        key(KEY_FREEZE);
+        assert(u.request == RF_RESTART && !u.paused);
+        rf_boot_button(&u, 1000);
+        assert(u.mode == RF_SPECTRUM && u.cfg.hide);
+        rf_config_t c = u.cfg;
+        rf_defaults(&c);
+        assert(!c.hide);
+    }
+}
 static void layout(void) {
     for (unsigned o = 0; o < 4; o++)
         for (int mode = RF_SPECTRUM; mode <= RF_PLAY; mode++) {
@@ -518,6 +559,7 @@ int main(void) {
     field_targets();
     field_highlights();
     touch_feedback();
+    hiding();
     layout();
     puts("Measurement, codecs, touch, UI, faults and rendering passed.");
 }

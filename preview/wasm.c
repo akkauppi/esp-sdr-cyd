@@ -65,6 +65,7 @@ API(status) unsigned status(int index) {
     case 19: return u.cfg.mirror;
     case 20: return u.speed;
     case 21: return u.cfg.bgr;
+    case 22: return u.cfg.hide;
     default: return 0;
     }
 }
